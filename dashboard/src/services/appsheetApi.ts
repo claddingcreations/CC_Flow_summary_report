@@ -17,11 +17,13 @@ import type {
   ItemCatalog,
 } from '../types/appsheet'
 import { supabaseApi } from './supabaseApi'
+import { supabaseClient } from './supabaseClient'
 
+// AppSheet requests go through the Supabase Edge Function "appsheet-proxy",
+// which holds the AppSheet key on the server. The key is never in the website.
 interface AppSheetConfig {
-  appId: string
-  apiKey: string
-  baseUrl: string
+  proxyUrl: string
+  publicKey: string
 }
 
 interface CacheEntry<T> {
@@ -57,14 +59,31 @@ class AppSheetAPI {
   private readonly PROJECTS_CACHE_DURATION = 15 * 60 * 1000 // 15 minutos para proyectos
 
   constructor() {
+    const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '')
     this.config = {
-      appId: import.meta.env.VITE_APPSHEET_APP_ID || '',
-      apiKey: import.meta.env.VITE_APPSHEET_API_KEY || '',
-      baseUrl: 'https://www.appsheet.com/api/v2'
+      proxyUrl: `${supabaseUrl}/functions/v1/appsheet-proxy`,
+      publicKey: import.meta.env.VITE_SUPABASE_ANON_KEY || ''
     }
 
-    if (!this.config.appId || !this.config.apiKey) {
-      console.warn('AppSheet credentials not configured. Please check your environment variables.')
+    if (!supabaseUrl || !this.config.publicKey) {
+      console.warn('Supabase settings missing: AppSheet requests cannot be sent. Please check your environment variables.')
+    }
+  }
+
+  // Headers for the proxy: the signed-in person's session if there is one,
+  // otherwise the public key (only the docket "Delivered" action works signed out).
+  private async proxyHeaders(): Promise<Record<string, string>> {
+    let token = this.config.publicKey
+    try {
+      const { data } = await supabaseClient.auth.getSession()
+      if (data.session?.access_token) token = data.session.access_token
+    } catch {
+      // not signed in: fall back to the public key
+    }
+    return {
+      'Content-Type': 'application/json',
+      'apikey': this.config.publicKey,
+      'Authorization': `Bearer ${token}`
     }
   }
 
@@ -74,8 +93,8 @@ class AppSheetAPI {
     rows?: Record<string, unknown>[],
     properties?: Record<string, unknown>
   ): Promise<AppSheetResponse<T>> {
-    const url = `${this.config.baseUrl}/apps/${this.config.appId}/tables/${encodeURIComponent(tableName)}/Action`
-    
+    const url = this.config.proxyUrl
+
     // Si se pasan rows con criterios de búsqueda, construir un Selector con Filter
     let requestProperties = properties || {}
     let requestRows = rows || []
@@ -144,11 +163,8 @@ class AppSheetAPI {
       
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'ApplicationAccessKey': this.config.apiKey
-        },
-        body: JSON.stringify(requestBody)
+        headers: await this.proxyHeaders(),
+        body: JSON.stringify({ table: tableName, body: requestBody })
       })
 
       if (!response.ok) {
