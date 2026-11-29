@@ -63,14 +63,7 @@ export const ProjectsTable: React.FC<ProjectsTableProps> = ({ projects, loading 
   };
 
   const getProjectDashboardUrl = (projectName: string) => {
-    const isProduction = window.location.hostname === 'gasti10.github.io';
-    
-    if (isProduction) {
-      return `https://gasti10.github.io/CC_Flow_summary_report/?project=${encodeURIComponent(projectName)}`;
-    } else {
-      // Development - assuming localhost:3000 or similar
-      return `http://localhost:3000/?project=${encodeURIComponent(projectName)}`;
-    }
+    return `${window.location.origin}${import.meta.env.BASE_URL}?project=${encodeURIComponent(projectName)}`;
   };
 
   const handleProjectDashboard = (projectName: string) => {
