@@ -3,8 +3,10 @@
 # Run it by hand: GitHub -> Actions -> "Deploy website" -> Run workflow.
 # Needs (Settings -> Secrets and variables -> Actions -> Secrets):
 #   VITE_SUPABASE_ANON_KEY               Supabase public (anon) key
-#   VITE_GOOGLE_APPS_SCRIPT_UPLOAD_URL   Upload Files web app address
 # And Settings -> Pages -> Source = "GitHub Actions".
+# The Upload Files address below is not a secret: the browser calls it, so it
+# is in the site files by design. To change it, set a repository VARIABLE
+# (not a secret) named VITE_GOOGLE_APPS_SCRIPT_UPLOAD_URL.
 #
 # The AppSheet key is NOT a website setting. It lives only in the Supabase
 # Edge Function "appsheet-proxy". The check step below stops the publish if a
@@ -34,7 +36,7 @@ jobs:
       VITE_APPSHEET_APP_ID: ${{ vars.VITE_APPSHEET_APP_ID || 'efcdb2a0-181f-4e43-bc65-6887dc279032' }}
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://tirzmotuypesxopnnitt.supabase.co' }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-      VITE_GOOGLE_APPS_SCRIPT_UPLOAD_URL: ${{ secrets.VITE_GOOGLE_APPS_SCRIPT_UPLOAD_URL }}
+      VITE_GOOGLE_APPS_SCRIPT_UPLOAD_URL: ${{ vars.VITE_GOOGLE_APPS_SCRIPT_UPLOAD_URL || 'https://script.google.com/macros/s/AKfycbwbDzZlXnWSH2h98YPHRvWdzHUsVgVE1Tc0ZHiTA0TzJJUb_ydorHg62-nCPOJERR_9jA/exec' }}
     steps:
       - uses: actions/checkout@v7
 
