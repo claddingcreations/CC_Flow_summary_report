@@ -1,13 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import AppSheetAPI from '../services/appsheetApi'
+import { useAuth } from './useAuth'
 
 const api = new AppSheetAPI()
 
+// AppSheet data now comes through the "appsheet-proxy" server function, which
+// only answers signed-in staff. These two preloads run on every page (sign-in
+// page included), so they wait until someone is signed in, then load.
+
 // Hook para cargar proyectos (no bloqueante - para ProjectSelector)
 export const useProjectsList = () => {
+  const { user } = useAuth()
   return useQuery({
     queryKey: ['projects-list'],
     queryFn: () => api.getAllProjects(),
+    enabled: !!user,
     staleTime: 10 * 60 * 1000, // 10 minutos
     gcTime: 20 * 60 * 1000, // 20 minutos
     refetchOnWindowFocus: false,
@@ -20,9 +27,11 @@ export const useProjectsList = () => {
 
 // Hook para precargar Items (datos globales) - SIN bloquear el renderizado
 export const useItemsData = () => {
+  const { user } = useAuth()
   return useQuery({
     queryKey: ['items'],
     queryFn: () => api.getAllItems(),
+    enabled: !!user,
     staleTime: 60 * 60 * 1000, // 1 hora
     gcTime: 24 * 60 * 60 * 1000, // 24 horas
     refetchOnWindowFocus: false,
