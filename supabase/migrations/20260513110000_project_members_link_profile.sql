@@ -1,0 +1,3 @@
+-- NOT RUN ON REPLAY: this migration's SQL is identical to 20260512232631 + 20260512232938 + 20260512232953 + 20260512232955 combined.
+-- Live ran that SQL once but recorded it twice; running it again fails with
+-- "already exists". It stays in the history so versions match live.
